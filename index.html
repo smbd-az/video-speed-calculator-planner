@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Video Speed Calculator & Study Planner</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Configure Tailwind -->
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            darkbg: '#0f172a',
+            darkcard: '#1e293b',
+            darkinput: '#334155',
+            darktext: '#e2e8f0',
+            darkmuted: '#94a3b8'
+          },
+          animation: {
+            /* Slower, calmer entrance animations */
+            'fade-in-up': 'fadeInUp 2.5s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+            'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+          },
+          keyframes: {
+            fadeInUp: {
+              '0%': { opacity: '0', transform: 'translateY(15px)' },
+              '100%': { opacity: '1', transform: 'translateY(0)' },
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Styling custom slider */
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #4f46e5;
+      cursor: pointer;
+      border: 3px solid #ffffff;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+      transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(2.2);
+    }
+    .dark input[type="range"]::-webkit-slider-thumb {
+      border-color: #1e293b;
+    }
+    
+    /* Hardware accelerated transition for main layout */
+    body, .transition-theme {
+      transition: background-color 1.5s ease, color 1.5s ease, border-color 1.5s ease, box-shadow 1.5s ease;
+    }
+    
+    /* Elegant Subtle Gradients & Infinite Glow Pulse
+       Using !important to prevent Tailwind utility class conflicts
+    */
+    @keyframes pulseGlow {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    
+    /* Slower 5s pulse for a very calm breathing effect */
+    .extreme-vibe {
+      background: linear-gradient(135deg, #7f1d1d, #dc2626, #7f1d1d) !important;
+      background-size: 200% 200% !important;
+      animation: pulseGlow 2s ease infinite !important;
+      box-shadow: 0 4px 14px 0 rgba(220, 38, 38, 0.25) !important;
+      color: white !important;
+    }
+    .crazy-vibe {
+      background: linear-gradient(135deg, #3730a3, #4f46e5, #3730a3) !important;
+      background-size: 200% 200% !important;
+      animation: pulseGlow 2s ease infinite !important;
+      box-shadow: 0 4px 14px 0 rgba(79, 70, 229, 0.25) !important;
+      color: white !important;
+    }
+    .best-vibe {
+      background: linear-gradient(135deg, #b45309, #f59e0b, #b45309) !important;
+      background-size: 200% 200% !important;
+      animation: pulseGlow 2s ease infinite !important;
+      box-shadow: 0 4px 14px 0 rgba(245, 158, 11, 0.25) !important;
+      color: white !important;
+    }
+
+    /* Slowed Cascade Shimmer Animation 
+       Only applied specifically on click/drop to keep drag math fast
+    */
+    @keyframes subtleShimmer {
+      0% { transform: scale(1); box-shadow: inherit; border-color: inherit; }
+      50% { transform: scale(1.015); box-shadow: 0 10px 25px -5px rgba(99, 102, 241, 0.15); border-color: rgba(99, 102, 241, 0.3); }
+      100% { transform: scale(1); box-shadow: inherit; border-color: inherit; }
+    }
+    @keyframes subtleShimmerDark {
+      0% { transform: scale(1); box-shadow: inherit; border-color: inherit; }
+      50% { transform: scale(1.015); box-shadow: 0 10px 25px -5px rgba(99, 102, 241, 0.2); border-color: rgba(99, 102, 241, 0.4); }
+      100% { transform: scale(1); box-shadow: inherit; border-color: inherit; }
+    }
+    .animate-shimmer {
+       animation: subtleShimmer 0.8s ease-in-out; /* Slower 0.8s */
+    }
+    .dark .animate-shimmer {
+       animation: subtleShimmerDark 0.8s ease-in-out;
+    }
+
+    /* Hide number input arrows globally */
+    input[type=number]::-webkit-inner-spin-button, 
+    input[type=number]::-webkit-outer-spin-button { 
+      -webkit-appearance: none; 
+      margin: 0; 
+    }
+    input[type=number] {
+      -moz-appearance: textfield;
+    }
+
+    /* Animation Delays for soft entrance */
+    .delay-150 { animation-delay: 150ms; }
+    .delay-300 { animation-delay: 300ms; }
+    .delay-450 { animation-delay: 450ms; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-darkbg dark:text-darktext min-h-screen flex flex-col items-center justify-center p-0 sm:p-4 md:p-6 font-sans transition-theme overflow-x-hidden">
+
+  <div class="w-full max-w-5xl bg-white dark:bg-darkcard sm:rounded-[2rem] shadow-[0_20px_50px_-12px_rgba(0,0,0,0.08)] dark:shadow-[0_20px_50px_-12px_rgba(0,0,0,0.5)] overflow-hidden border-0 sm:border border-slate-200 dark:border-slate-800/80 transition-theme flex flex-col min-h-screen sm:min-h-0 animate-fade-in-up opacity-0">
+    
+    <!-- Header Area -->
+    <div class="relative bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-700 dark:from-slate-800 dark:via-indigo-950 dark:to-slate-900 p-8 pt-20 sm:p-12 md:p-14 text-white text-center flex flex-col items-center justify-center overflow-hidden">
+      
+      <!-- Subtle Background Glow -->
+      <div class="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGNpcmNsZSBjeD0iMiIgY3k9IjIiIHI9IjIiIGZpbGw9InJnYmEoMjU1LDI1NSwyNTUsMC4wNSkiLz48L3N2Zz4=')] opacity-30"></div>
+
+      <!-- Offline Theme Toggle -->
+      <button id="themeToggle" onclick="toggleTheme()" class="absolute top-5 right-5 sm:top-6 sm:right-6 w-12 h-12 flex items-center justify-center rounded-full bg-white/10 dark:bg-black/30 backdrop-blur-md shadow-sm border border-white/20 transition-all duration-500 hover:scale-110 hover:bg-white/20 active:scale-95 z-20 group focus:outline-none" aria-label="Toggle Theme">
+        <!-- Moon Icon (Light Mode) -->
+        <svg id="moonIcon" class="w-6 h-6 text-white group-hover:-rotate-12 transition-transform duration-700" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"></path>
+        </svg>
+        <!-- Sun Icon (Dark Mode) -->
+        <svg id="sunIcon" class="w-6 h-6 text-yellow-300 hidden group-hover:rotate-45 transition-transform duration-700" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+      </button>
+
+      <h1 class="text-3xl sm:text-5xl md:text-6xl font-extrabold tracking-tight leading-tight drop-shadow-lg relative z-10 mx-auto max-w-[90%]">Speed Calculator</h1>
+      <p class="text-indigo-100 text-sm sm:text-base md:text-lg mt-3 sm:mt-4 font-medium opacity-90 max-w-xl relative z-10 tracking-wide">Master your time. Adjust video speeds, plan ahead, and reach your goals elegantly.</p>
+    </div>
+
+    <!-- Current Local Date Time Display -->
+    <div class="bg-indigo-50/50 dark:bg-darkinput/30 p-3 sm:p-4 text-center border-b border-indigo-100 dark:border-slate-700/50 transition-theme animate-fade-in-up opacity-0 delay-150">
+      <p id="timeContainer" class="text-sm sm:text-base font-bold text-indigo-800 dark:text-indigo-300 flex items-center justify-center tracking-wide">
+        <svg class="w-5 h-5 mr-2 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+        Local Time: <span id="currentDateTime" class="ml-2 text-slate-800 dark:text-white drop-shadow-sm">Detecting...</span>
+      </p>
+      <p id="timeError" class="text-red-500 font-semibold hidden text-sm mt-1">Unknown location - Cannot calculate accurate days.</p>
+    </div>
+
+    <!-- Form Controls -->
+    <div class="p-6 sm:p-10 space-y-8 sm:space-y-10 bg-white dark:bg-darkcard animate-fade-in-up opacity-0 delay-300">
+      
+      <!-- Premium Input Grids: Flex Column on Mobile with Max Width -->
+      <div class="flex flex-col md:flex-row items-center md:items-stretch justify-center gap-6 w-full">
+        
+        <!-- Hours -->
+        <div class="flex-1 w-full flex flex-col md:items-start items-center group">
+          <label class="block text-sm sm:text-base font-bold text-slate-600 dark:text-slate-300 mb-2.5 flex items-center transition-colors duration-500 group-hover:text-indigo-600 dark:group-hover:text-indigo-400">
+            <svg class="w-5 h-5 mr-2 text-indigo-500 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            Per Class Hours
+          </label>
+          <div class="relative w-full max-w-[260px] md:max-w-none transition-transform duration-500 group-focus-within:-translate-y-1">
+            <input type="number" id="hours" min="0" placeholder="e.g. 2" class="w-full text-xl sm:text-2xl md:text-3xl font-extrabold p-4 sm:p-5 pr-14 border-2 border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-darkinput rounded-2xl focus:border-indigo-500 focus:bg-white focus:ring-[3px] focus:ring-indigo-100 dark:focus:ring-indigo-900/40 outline-none transition-all dark:text-white placeholder:text-slate-300 dark:placeholder:text-slate-500 text-center shadow-inner hover:shadow-md focus:shadow-lg" />
+            <span class="absolute right-4 top-1/2 -translate-y-1/2 text-sm sm:text-base text-slate-400 font-bold opacity-70 pointer-events-none">hour</span>
+          </div>
+        </div>
+
+        <!-- Minutes -->
+        <div class="flex-1 w-full flex flex-col md:items-start items-center group">
+          <label class="block text-sm sm:text-base font-bold text-slate-600 dark:text-slate-300 mb-2.5 flex items-center transition-colors duration-500 group-hover:text-indigo-600 dark:group-hover:text-indigo-400">
+            <svg class="w-5 h-5 mr-2 text-indigo-500 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            If there more Minutes
+          </label>
+          <div class="relative w-full max-w-[260px] md:max-w-none transition-transform duration-500 group-focus-within:-translate-y-1">
+            <input type="number" id="minutes" min="0" placeholder="e.g. 45" class="w-full text-xl sm:text-2xl md:text-3xl font-extrabold p-4 sm:p-5 pr-16 border-2 border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-darkinput rounded-2xl focus:border-indigo-500 focus:bg-white focus:ring-[3px] focus:ring-indigo-100 dark:focus:ring-indigo-900/40 outline-none transition-all dark:text-white placeholder:text-slate-300 dark:placeholder:text-slate-500 text-center shadow-inner hover:shadow-md focus:shadow-lg" />
+            <span class="absolute right-4 top-1/2 -translate-y-1/2 text-sm sm:text-base text-slate-400 font-bold opacity-70 pointer-events-none">minute</span>
+          </div>
+        </div>
+
+        <!-- Visual Separator -->
+        <div class="hidden md:flex flex-col justify-center px-2">
+           <div class="w-px h-16 bg-slate-200 dark:bg-slate-700/80 rounded-full"></div>
+        </div>
+        <div class="md:hidden flex justify-center py-2 w-full max-w-[260px]">
+           <div class="h-px w-3/4 bg-slate-200 dark:bg-slate-700/80 rounded-full"></div>
+        </div>
+
+        <!-- Total Classes (Added Video Placeholder) -->
+        <div class="flex-1 w-full flex flex-col md:items-start items-center group">
+          <label class="block text-sm sm:text-base font-bold text-slate-600 dark:text-slate-300 mb-2.5 flex items-center transition-colors duration-500 group-hover:text-indigo-600 dark:group-hover:text-indigo-400">
+            <svg class="w-5 h-5 mr-2 text-indigo-500 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+            Total Classes
+          </label>
+          <div class="relative w-full max-w-[260px] md:max-w-none transition-transform duration-500 group-focus-within:-translate-y-1">
+            <input type="number" id="classes" min="1" placeholder="Quantity" class="w-full text-xl sm:text-2xl md:text-3xl font-extrabold p-4 sm:p-5 pr-14 border-2 border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-darkinput rounded-2xl focus:border-indigo-500 focus:bg-white focus:ring-[3px] focus:ring-indigo-100 dark:focus:ring-indigo-900/40 outline-none transition-all dark:text-white placeholder:text-slate-300 dark:placeholder:text-slate-500 text-center shadow-inner hover:shadow-md focus:shadow-lg" />
+            <span class="absolute right-4 top-1/2 -translate-y-1/2 text-sm sm:text-base text-slate-400 font-bold opacity-70 pointer-events-none">video</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Playback Speed -->
+      <div class="space-y-5 pt-6 sm:pt-8 border-t border-slate-100 dark:border-slate-700/50">
+        <div class="flex justify-between items-end mb-2">
+          <label class="block text-lg sm:text-xl font-extrabold text-slate-700 dark:text-slate-200 tracking-wide">Comfortable Playback Speed</label>
+          <span id="speedVal" class="text-3xl sm:text-4xl font-black text-indigo-600 dark:text-indigo-400 drop-shadow-sm transition-colors duration-300">1.85x</span>
+        </div>
+        
+        <div class="relative py-2">
+          <!-- Removed inline onchange. Logic handles input vs change efficiently -->
+          <input type="range" id="speed" min="0.5" max="4.0" step="0.01" value="1.85" class="w-full h-3 sm:h-4 bg-indigo-100 dark:bg-slate-700/80 rounded-full appearance-none cursor-pointer accent-indigo-600 dark:accent-indigo-500 shadow-inner hover:bg-indigo-200 dark:hover:bg-slate-600 transition-colors" />
+        </div>
+        
+        <!-- Consistent 4x2 Grid on Mobile, 8x1 on Desktop -->
+        <div class="grid grid-cols-4 md:grid-cols-8 gap-2.5 sm:gap-3 mt-4" id="presetContainer">
+          <!-- Buttons generated by JS -->
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Results Dashboard -->
+    <div class="bg-slate-50/50 dark:bg-darkinput/10 p-6 sm:p-10 border-t border-slate-200 dark:border-slate-800/80 transition-theme flex-grow flex flex-col justify-end animate-fade-in-up opacity-0 delay-450">
+      
+      <!-- General Time Calculation -->
+      <div class="flex flex-col sm:flex-row gap-5 mb-10 sm:mb-12">
+        <!-- Original Time -->
+        <div class="anim-target flex-1 bg-white dark:bg-darkcard p-6 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-700/50 transition-all duration-500 hover:shadow-md hover:-translate-y-1 text-center group">
+          <p class="text-xs sm:text-sm font-bold text-slate-400 dark:text-darkmuted uppercase tracking-widest mb-1 transition-colors group-hover:text-slate-500 dark:group-hover:text-slate-300">Original Total Time</p>
+          <p id="originalTime" class="text-2xl sm:text-3xl font-black text-slate-800 dark:text-white mt-1 transition-transform duration-500 group-hover:scale-105">0h 0m</p>
+        </div>
+        
+        <!-- Required Watch Time -->
+        <div class="anim-target flex-[1.5] bg-white dark:bg-darkcard p-6 sm:p-8 rounded-3xl shadow-lg border-2 border-emerald-400 dark:border-emerald-600 transition-all duration-500 hover:shadow-xl hover:-translate-y-2 text-center relative overflow-hidden group">
+          <div class="absolute inset-0 bg-gradient-to-br from-emerald-50/50 to-transparent dark:from-emerald-900/10 opacity-60"></div>
+          <div class="relative z-10">
+            <p class="text-sm sm:text-base font-extrabold text-emerald-600 dark:text-emerald-500 uppercase tracking-widest mb-2 flex justify-center items-center gap-2">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+              Required Watch Time
+            </p>
+            <p id="newTime" class="text-4xl sm:text-5xl font-black text-emerald-600 dark:text-emerald-400 mt-2 transition-transform duration-500 group-hover:scale-[1.03]">0h 0m</p>
+          </div>
+        </div>
+        
+        <!-- Time Saved / Extra Time Wasted -->
+        <div class="anim-target flex-1 bg-white dark:bg-darkcard p-6 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-700/50 transition-all duration-500 hover:shadow-md hover:-translate-y-1 text-center group">
+          <p id="savedTimeTitle" class="text-xs sm:text-sm font-bold text-slate-400 dark:text-darkmuted uppercase tracking-widest mb-1 transition-colors duration-500 group-hover:text-indigo-400 dark:group-hover:text-indigo-300">Total Time Saved</p>
+          <p id="savedTime" class="text-2xl sm:text-3xl font-black text-indigo-600 dark:text-indigo-400 mt-1 transition-all duration-500 group-hover:scale-105">0h 0m</p>
+        </div>
+      </div>
+
+      <!-- Advanced Finishing Time Logic -->
+      <div class="bg-white dark:bg-darkcard p-6 sm:p-10 rounded-[2.5rem] shadow-xl border border-slate-100 dark:border-slate-800/80 relative transition-theme">
+        
+        <div class="mb-8 sm:mb-10 border-b border-slate-100 dark:border-slate-700/50 pb-6 text-center flex flex-col items-center">
+          <h3 class="text-2xl sm:text-3xl font-black text-indigo-900 dark:text-indigo-200 flex items-center justify-center tracking-tight">
+            <svg class="w-8 h-8 sm:w-10 sm:h-10 mr-3 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+            Completion Estimates
+          </h3>
+          <p class="text-sm sm:text-base text-slate-500 dark:text-slate-400 mt-3 font-medium max-w-md mx-auto">
+            Based strictly on your <strong>Required Watch Time</strong>.
+          </p>
+        </div>
+        
+        <div class="space-y-6 sm:space-y-8">
+          
+          <!-- Direct Watch (EXTREME) -->
+          <div class="anim-target flex flex-col items-center justify-center p-6 sm:p-8 bg-slate-50/80 dark:bg-darkinput/30 rounded-3xl border border-slate-200 dark:border-slate-700/60 relative overflow-hidden shadow-sm hover:shadow-lg transition-all duration-500 hover:-translate-y-1 w-full group">
+            <div class="absolute top-0 right-0 extreme-vibe text-[10px] sm:text-xs font-black tracking-widest px-5 py-2 rounded-bl-2xl uppercase shadow-md">
+              ⚡ Extreme!
+            </div>
+            <div class="mb-4 w-full border-b border-slate-200 dark:border-slate-600/50 pb-4 pt-2 text-center">
+              <p class="text-xl sm:text-2xl font-black text-slate-800 dark:text-slate-200 transition-colors duration-500 group-hover:text-red-700 dark:group-hover:text-red-400">Non-Stop Watching</p>
+              <p class="text-sm sm:text-base text-slate-500 dark:text-darkmuted font-medium mt-1.5">(Zero breaks. Generally, not recommended.)</p>
+            </div>
+            <div class="w-full text-center my-2">
+               <p id="nonStopFinish" class="text-2xl sm:text-3xl md:text-4xl font-black text-slate-800 dark:text-white drop-shadow-sm transition-transform duration-500 group-hover:scale-105">N/A</p>
+               <p id="nonStopWeekendInfo" class="text-xs sm:text-sm font-bold text-amber-600 dark:text-amber-400 mt-2.5 hidden flex justify-center items-center gap-1"></p>
+            </div>
+          </div>
+
+          <!-- PRIMARY FOCUS: 8 Hours & 4 Hours -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
+            
+            <!-- Pomodoro Method (Max 8 Hrs) -->
+            <div class="anim-target flex flex-col items-center justify-center p-6 sm:p-8 bg-gradient-to-br from-indigo-50/90 via-indigo-50/30 to-amber-100/70 dark:from-indigo-900/30 dark:via-indigo-900/10 dark:to-amber-900/40 rounded-3xl border border-indigo-200 dark:border-indigo-700/40 shadow-md hover:shadow-xl relative overflow-hidden transition-all duration-500 hover:-translate-y-1 hover:border-amber-300/80 dark:hover:border-amber-600/60 group">
+             <div class="absolute top-0 right-0 crazy-vibe text-[10px] sm:text-xs font-black tracking-widest px-5 py-2 rounded-bl-2xl uppercase shadow-md">
+               🔥 Crazy Plan
+             </div>
+              <div class="mb-4 w-full border-b border-indigo-100 dark:border-indigo-800/40 pb-4 pt-2 text-center">
+                <p class="text-xl sm:text-2xl font-black text-indigo-900 dark:text-indigo-200 transition-colors duration-500 group-hover:text-indigo-600 dark:group-hover:text-indigo-400">Max 8 Hrs / Day</p>
+                <p class="text-sm sm:text-base text-indigo-600/80 dark:text-indigo-400/80 mt-1.5 font-semibold">(50 min Study + 10 min Break)</p>
+              </div>
+              <div class="w-full text-center my-2">
+                <div id="pomodoro8hrFinish" class="text-2xl sm:text-3xl md:text-4xl font-black text-indigo-900 dark:text-indigo-100 drop-shadow-sm transition-transform duration-500 group-hover:scale-105">N/A</div>
+                <div id="pomodoro8hrWeekend" class="text-xs sm:text-sm font-bold text-amber-600 dark:text-amber-400 mt-2.5 hidden flex justify-center items-center gap-1"></div>
+              </div>
+            </div>
+
+            <!-- Pomodoro Method (Max 4 Hrs) -->
+            <div class="anim-target flex flex-col items-center justify-center p-6 sm:p-8 bg-gradient-to-br from-amber-50 to-orange-50/40 dark:from-amber-900/20 dark:to-orange-900/10 rounded-3xl border-2 border-amber-300 dark:border-amber-600/60 shadow-lg relative overflow-hidden transition-all duration-500 hover:-translate-y-1 hover:shadow-2xl group">
+              <div class="absolute top-0 right-0 best-vibe text-[10px] sm:text-xs font-black tracking-widest px-5 py-2 rounded-bl-2xl uppercase shadow-md">
+                ⭐ Best Plan
+              </div>
+              <div class="mb-4 w-full border-b border-amber-200 dark:border-amber-800/40 pb-4 pt-2 text-center">
+                <p class="text-xl sm:text-2xl font-black text-amber-800 dark:text-amber-300 transition-colors duration-500 group-hover:text-amber-600 dark:group-hover:text-amber-400">Max 4 Hrs / Day</p>
+                <p class="text-sm sm:text-base text-amber-700/80 dark:text-amber-400/80 mt-1.5 font-semibold">(50 min Study + 10 min Break)</p>
+              </div>
+              <div class="w-full text-center my-2">
+                <div id="pomodoro4hrFinish" class="text-2xl sm:text-3xl md:text-4xl font-black text-amber-900 dark:text-amber-100 drop-shadow-sm transition-transform duration-500 group-hover:scale-105">N/A</div>
+                <div id="pomodoro4hrWeekend" class="text-xs sm:text-sm font-bold text-amber-600 dark:text-amber-400 mt-2.5 hidden flex justify-center items-center gap-1"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SECONDARY SCENARIOS: 5, 3, 2, 1 Hours -->
+          <div class="mt-8 sm:mt-10 pt-8 sm:pt-10 border-t border-slate-100 dark:border-slate-800/80">
+            <p class="text-sm sm:text-base font-bold text-slate-500 dark:text-darkmuted mb-5 flex items-center justify-center md:justify-start">
+              <svg class="w-5 h-5 mr-2 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h.01M12 12h.01M19 12h.01M6 12a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0z"></path></svg>
+              Alternative Paced Scenarios:
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+              
+              <!-- 5 Hrs -->
+              <div class="p-4 sm:p-5 bg-slate-50/50 dark:bg-darkinput/20 rounded-2xl border border-slate-200 dark:border-slate-700/60 text-center flex flex-col justify-between shadow-sm hover:shadow-md transition-shadow duration-500 hover:border-indigo-200 dark:hover:border-indigo-800">
+                <p class="text-sm sm:text-base font-bold text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700/50 pb-2 mb-3">5 Hrs/Day</p>
+                <div id="pomodoro5hrFinish" class="text-base sm:text-lg font-bold text-slate-800 dark:text-white leading-snug tracking-tight">N/A</div>
+                <div id="pomodoro5hrWeekend" class="text-xs sm:text-sm font-semibold text-amber-600 mt-2 hidden"></div>
+              </div>
+
+              <!-- 3 Hrs -->
+              <div class="p-4 sm:p-5 bg-slate-50/50 dark:bg-darkinput/20 rounded-2xl border border-slate-200 dark:border-slate-700/60 text-center flex flex-col justify-between shadow-sm hover:shadow-md transition-shadow duration-500 hover:border-indigo-200 dark:hover:border-indigo-800">
+                <p class="text-sm sm:text-base font-bold text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700/50 pb-2 mb-3">3 Hrs/Day</p>
+                <div id="pomodoro3hrFinish" class="text-base sm:text-lg font-bold text-slate-800 dark:text-white leading-snug tracking-tight">N/A</div>
+                <div id="pomodoro3hrWeekend" class="text-xs sm:text-sm font-semibold text-amber-600 mt-2 hidden"></div>
+              </div>
+
+              <!-- 2 Hrs -->
+              <div class="p-4 sm:p-5 bg-slate-50/50 dark:bg-darkinput/20 rounded-2xl border border-slate-200 dark:border-slate-700/60 text-center flex flex-col justify-between shadow-sm hover:shadow-md transition-shadow duration-500 hover:border-indigo-200 dark:hover:border-indigo-800">
+                <p class="text-sm sm:text-base font-bold text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700/50 pb-2 mb-3">2 Hrs/Day</p>
+                <div id="pomodoro2hrFinish" class="text-base sm:text-lg font-bold text-slate-800 dark:text-white leading-snug tracking-tight">N/A</div>
+                <div id="pomodoro2hrWeekend" class="text-xs sm:text-sm font-semibold text-amber-600 mt-2 hidden"></div>
+              </div>
+
+              <!-- 1 Hr -->
+              <div class="p-4 sm:p-5 bg-slate-50/50 dark:bg-darkinput/20 rounded-2xl border border-slate-200 dark:border-slate-700/60 text-center flex flex-col justify-between shadow-sm hover:shadow-md transition-shadow duration-500 hover:border-indigo-200 dark:hover:border-indigo-800">
+                <p class="text-sm sm:text-base font-bold text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700/50 pb-2 mb-3">1 Hr/Day</p>
+                <div id="pomodoro1hrFinish" class="text-base sm:text-lg font-bold text-slate-800 dark:text-white leading-snug tracking-tight">N/A</div>
+                <div id="pomodoro1hrWeekend" class="text-xs sm:text-sm font-semibold text-amber-600 mt-2 hidden"></div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Guidelines / Pro Tips Card -->
+      <div class="mt-10 sm:mt-12 bg-gradient-to-br from-indigo-50/80 to-slate-50 dark:from-indigo-900/10 dark:to-darkcard border border-indigo-100 dark:border-indigo-800/30 rounded-[2rem] p-8 sm:p-10 shadow-sm relative overflow-hidden group hover:shadow-md transition-all duration-500">
+        <!-- Background Icon Watermark -->
+        <svg class="absolute -right-6 -bottom-6 w-32 h-32 text-indigo-500/5 dark:text-indigo-400/5 transform group-hover:scale-110 transition-transform duration-700 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path></svg>
+        
+        <h4 class="text-xl sm:text-2xl md:text-3xl font-black text-indigo-900 dark:text-indigo-200 mb-6 flex items-center tracking-tight">
+          <svg class="w-7 h-7 sm:w-8 sm:h-8 mr-3 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path></svg>
+          Guidelines & Pro-Tips
+        </h4>
+        <ul class="space-y-5 text-base sm:text-lg text-slate-700/90 dark:text-slate-300/90 leading-relaxed list-none pl-2 relative z-10">
+          <li class="flex items-start">
+            <span class="text-indigo-400 mr-3 mt-1 text-xl leading-none">•</span>
+            <span><strong class="text-indigo-900 dark:text-indigo-200">Breaks are fully included:</strong> The daily limits (like 4 or 8 Hrs/Day) strictly <em>include</em> your break times. Once your total desk time (Study + Break) reaches the limit, we push the rest to the next day. No hidden hours!</span>
+          </li>
+          <li class="flex items-start">
+            <span class="text-indigo-400 mr-3 mt-1 text-xl leading-none">•</span>
+            <span><strong class="text-indigo-900 dark:text-indigo-200">Productivity over Rigidity:</strong> We calculate using a standard <span class="font-bold text-indigo-700 dark:text-indigo-400">50m study + 10m break</span> cycle. However, if you prefer <span class="font-bold text-indigo-700 dark:text-indigo-400">25m study + 5m break</span>, the mathematical time taken is identical. Use whatever works best for your brain.</span>
+          </li>
+          <li class="flex items-start">
+            <span class="text-indigo-400 mr-3 mt-1 text-xl leading-none">•</span>
+            <div class="w-full">
+               <strong class="text-indigo-900 dark:text-indigo-200">Weekends Strategy:</strong> If your study stretches across multiple days, we automatically calculate how many weekends fall in between. Look for the orange text to see exact added days if you choose to take weekends off.
+               <!-- Perfectly Centered Good Luck Line -->
+               <div class="mt-6 flex justify-center w-full">
+                  <span class="inline-flex items-center font-black text-amber-500 dark:text-amber-400 text-xl sm:text-2xl tracking-wider drop-shadow-sm">
+                    <svg class="w-6 h-6 mr-2 animate-pulse-slow" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path></svg>
+                    Good luck.
+                    <svg class="w-6 h-6 ml-2 animate-pulse-slow delay-300" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path></svg>
+                  </span>
+               </div>
+            </div>
+          </li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Copyright Footer -->
+  <footer class="w-full text-center py-8 mt-auto animate-fade-in-up opacity-0 delay-450">
+     <p class="text-xs sm:text-sm text-slate-400 dark:text-slate-500 font-medium tracking-wide">
+        &copy; <span id="yearVal">2026</span> Video Speed Calculator. All rights reserved.
+     </p>
+  </footer>
+
+  <script>
+    document.getElementById('yearVal').textContent = new Date().getFullYear();
+
+    // Theme Management (Fully Offline)
+    const sunIcon = document.getElementById('sunIcon');
+    const moonIcon = document.getElementById('moonIcon');
+    let isDark = false;
+
+    function initTheme() {
+      if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        setDarkTheme();
+      } else {
+        setLightTheme();
+      }
+    }
+
+    function toggleTheme() {
+      if (isDark) {
+        setLightTheme();
+      } else {
+        setDarkTheme();
+      }
+      renderSpeedPresets();
+      triggerCascadeAnimation();
+    }
+
+    function setDarkTheme() {
+      document.documentElement.classList.add('dark');
+      sunIcon.classList.remove('hidden');
+      moonIcon.classList.add('hidden');
+      isDark = true;
+    }
+
+    function setLightTheme() {
+      document.documentElement.classList.remove('dark');
+      sunIcon.classList.add('hidden');
+      moonIcon.classList.remove('hidden');
+      isDark = false;
+    }
+
+    // Elegant Shimmer Cascade Animation System
+    let shimmerTimeout;
+    function triggerCascadeAnimation() {
+        // Prevent stacking animations wildly
+        if(shimmerTimeout) clearTimeout(shimmerTimeout);
+        
+        const targets = Array.from(document.querySelectorAll('.anim-target'));
+        if (!targets.length) return;
+        
+        // 4 different elegant animation sequences
+        const sequences = [
+            targets, 
+            [...targets].reverse(), 
+            [targets[0], targets[5], targets[1], targets[4], targets[2], targets[3]], 
+            [targets[0], targets[2], targets[4], targets[1], targets[3], targets[5]]
+        ];
+        
+        // Pick a random sequence
+        const seq = sequences[Math.floor(Math.random() * sequences.length)].filter(Boolean);
+
+        seq.forEach((el, index) => {
+            el.classList.remove('animate-shimmer');
+            shimmerTimeout = setTimeout(() => {
+                el.classList.add('animate-shimmer');
+                setTimeout(() => el.classList.remove('animate-shimmer'), 850); // Matches CSS duration
+            }, index * 80); 
+        });
+    }
+
+    // Elements
+    const hoursInput = document.getElementById('hours');
+    const minutesInput = document.getElementById('minutes');
+    const classesInput = document.getElementById('classes');
+    const speedInput = document.getElementById('speed');
+    const speedVal = document.getElementById('speedVal');
+    
+    const newTimeDisplay = document.getElementById('newTime');
+    const originalTimeDisplay = document.getElementById('originalTime');
+    const savedTimeDisplay = document.getElementById('savedTime');
+    const savedTimeTitle = document.getElementById('savedTimeTitle');
+    const currentDateTimeDisplay = document.getElementById('currentDateTime');
+    const timeError = document.getElementById('timeError');
+    const timeContainer = document.getElementById('timeContainer');
+    
+    // Finish Displays
+    const nonStopFinishDisplay = document.getElementById('nonStopFinish');
+    const nonStopWeekendInfo = document.getElementById('nonStopWeekendInfo');
+    
+    const pomodoro8hrFinishDisplay = document.getElementById('pomodoro8hrFinish');
+    const pomodoro8hrWeekend = document.getElementById('pomodoro8hrWeekend');
+    
+    const pomodoro4hrFinishDisplay = document.getElementById('pomodoro4hrFinish');
+    const pomodoro4hrWeekend = document.getElementById('pomodoro4hrWeekend');
+    
+    const pomodoro5hrFinishDisplay = document.getElementById('pomodoro5hrFinish');
+    const pomodoro5hrWeekend = document.getElementById('pomodoro5hrWeekend');
+    const pomodoro3hrFinishDisplay = document.getElementById('pomodoro3hrFinish');
+    const pomodoro3hrWeekend = document.getElementById('pomodoro3hrWeekend');
+    const pomodoro2hrFinishDisplay = document.getElementById('pomodoro2hrFinish');
+    const pomodoro2hrWeekend = document.getElementById('pomodoro2hrWeekend');
+    const pomodoro1hrFinishDisplay = document.getElementById('pomodoro1hrFinish');
+    const pomodoro1hrWeekend = document.getElementById('pomodoro1hrWeekend');
+
+    const presets = [1.0, 1.25, 1.5, 1.85, 2.0, 2.25, 2.5, 3.0];
+
+    // Detect Timezone implicitly for Weekend Logic
+    let isLocationKnown = true;
+    let weekendDays = [0, 6]; // Default Sat/Sun
+    
+    try {
+        const userTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        if (!userTimeZone) throw new Error("Unknown TZ");
+        const friSatWeekends = ['Dhaka', 'Riyadh', 'Dubai', 'Qatar', 'Bahrain', 'Kabul', 'Cairo', 'Tehran', 'Kuwait', 'Muscat'];
+        const isFriSat = friSatWeekends.some(city => userTimeZone.includes(city));
+        weekendDays = isFriSat ? [5, 6] : [0, 6]; 
+    } catch(e) {
+        isLocationKnown = false;
+        timeContainer.classList.add('hidden');
+        timeError.classList.remove('hidden');
+    }
+
+    // Input Restrictions Logic (Strict Number Only)
+    const numberInputs = [hoursInput, minutesInput, classesInput];
+    numberInputs.forEach(input => {
+        input.addEventListener('keydown', (e) => {
+            // Allow control keys
+            const allowedKeys = ['Backspace', 'Tab', 'ArrowLeft', 'ArrowRight', 'Delete', 'Enter', 'Home', 'End'];
+            if (allowedKeys.includes(e.key) || e.ctrlKey || e.metaKey) return;
+
+            // Block everything else that is not a digit (0-9)
+            if (!/^[0-9]$/.test(e.key)) {
+                e.preventDefault();
+            }
+        });
+
+        // Prevent pasting non-numeric stuff
+        input.addEventListener('paste', (e) => {
+            const pasteData = e.clipboardData.getData('text');
+            if (!/^\d*$/.test(pasteData)) {
+                e.preventDefault();
+            }
+        });
+    });
+
+    // Format Time 
+    function formatTime(totalMins) {
+      if (isNaN(totalMins) || !isFinite(totalMins)) return "0h 0m";
+      const isNegative = totalMins < 0;
+      const absMins = Math.abs(totalMins);
+      const hrs = Math.floor(absMins / 60);
+      const mins = Math.round(absMins % 60);
+      return `${isNegative ? '-' : ''}${hrs}h ${mins}m`;
+    }
+
+    // Date Formatters
+    function formatDateTimeLocal(dateObj) {
+      const options = { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true };
+      return new Intl.DateTimeFormat(undefined, options).format(dateObj);
+    }
+
+    function formatTimeOnlyLocal(dateObj) {
+      const options = { hour: 'numeric', minute: '2-digit', hour12: true };
+      return new Intl.DateTimeFormat(undefined, options).format(dateObj);
+    }
+
+    function formatShortDateTimeLocal(dateObj) {
+      const options = { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true };
+      return new Intl.DateTimeFormat(undefined, options).format(dateObj);
+    }
+
+    // Clock
+    let currentLocalTimeObj = new Date();
+    function updateClock() {
+      if(isLocationKnown) {
+        const now = new Date();
+        currentLocalTimeObj = now;
+        currentDateTimeDisplay.innerText = formatDateTimeLocal(now);
+      }
+      calculate(); 
+    }
+    setInterval(updateClock, 60000); 
+
+    // Render Presets
+    function renderSpeedPresets() {
+      const container = document.getElementById('presetContainer');
+      container.innerHTML = '';
+      const currentSpeed = parseFloat(speedInput.value);
+
+      presets.forEach(preset => {
+        const btn = document.createElement('button');
+        btn.innerText = preset.toFixed(2) + 'x';
+        btn.onclick = () => {
+          speedInput.value = preset;
+          calculate();
+          renderSpeedPresets();
+          triggerCascadeAnimation();
+        };
+
+        let baseClasses = "py-3 px-1 text-base sm:text-lg font-bold rounded-2xl transition-all duration-300 w-full border-2 shadow-sm focus:outline-none ";
+        if (preset === currentSpeed) {
+          baseClasses += "bg-indigo-600 text-white border-indigo-600 transform scale-[1.05] shadow-md";
+        } else {
+          if (isDark) {
+            baseClasses += "bg-darkinput text-indigo-300 border-slate-600/50 hover:bg-slate-700 hover:border-slate-500 hover:-translate-y-0.5";
+          } else {
+            baseClasses += "bg-white text-indigo-700 border-indigo-100 hover:bg-indigo-50 hover:border-indigo-300 hover:-translate-y-0.5";
+          }
+        }
+        btn.className = baseClasses;
+        container.appendChild(btn);
+      });
+    }
+
+    // Main Core Calculation (Now running perfectly on slider drag)
+    function calculate() {
+      const hStr = hoursInput.value;
+      const mStr = minutesInput.value;
+      const cStr = classesInput.value;
+
+      const h = parseInt(hStr) || 0;
+      const m = parseInt(mStr) || 0;
+      const c = parseInt(cStr) || (h > 0 || m > 0 ? 1 : 0); 
+      const s = parseFloat(speedInput.value) || 1;
+
+      speedVal.innerText = s.toFixed(2) + 'x';
+
+      const totalOriginalMinutes = (h * 60 + m) * c;
+      const actualWatchMinutes = totalOriginalMinutes / s;
+      const savedMinutes = totalOriginalMinutes - actualWatchMinutes;
+
+      originalTimeDisplay.innerText = formatTime(totalOriginalMinutes);
+      newTimeDisplay.innerText = formatTime(actualWatchMinutes);
+      savedTimeDisplay.innerText = formatTime(savedMinutes);
+
+      // Alert UI: Negative saved time handling restores the RED TEXT accurately
+      if (savedMinutes < 0) {
+        savedTimeTitle.innerText = "Extra Time Taken";
+        savedTimeTitle.className = "text-xs sm:text-sm font-bold text-red-400 dark:text-red-500 uppercase tracking-widest mb-1 transition-colors duration-500";
+        savedTimeDisplay.className = "text-2xl sm:text-3xl font-black text-red-600 dark:text-red-500 mt-1 transition-all duration-500 group-hover:scale-105";
+      } else {
+        savedTimeTitle.innerText = "Total Time Saved";
+        savedTimeTitle.className = "text-xs sm:text-sm font-bold text-slate-400 dark:text-darkmuted uppercase tracking-widest mb-1 transition-colors duration-500 group-hover:text-indigo-400 dark:group-hover:text-indigo-300";
+        savedTimeDisplay.className = "text-2xl sm:text-3xl font-black text-indigo-600 dark:text-indigo-400 mt-1 transition-all duration-500 group-hover:scale-105";
+      }
+
+      if (isLocationKnown) {
+         calculateFinishingTimes(actualWatchMinutes);
+      }
+    }
+
+    function calculatePomodoro(actualWatchMinutes, startTime, maxDailyHours) {
+      let remainingContinuous = actualWatchMinutes;
+      let remainingNoWeekends = actualWatchMinutes;
+      
+      let simCont = new Date(startTime.getTime());
+      let simNoWk = new Date(startTime.getTime());
+      
+      let timePassedCont = 0; 
+      let timePassedNoWk = 0;
+      const maxDailyMins = maxDailyHours * 60; 
+      
+      let daysCont = 1;
+      let daysNoWk = 1;
+
+      // 1. Continuous Calculation
+      while (remainingContinuous > 0) {
+        let studyChunk = Math.min(50, remainingContinuous);
+        if (timePassedCont + studyChunk > maxDailyMins) {
+          simCont.setDate(simCont.getDate() + 1);
+          simCont.setHours(8, 0, 0, 0); 
+          timePassedCont = 0; daysCont++; continue; 
+        }
+        remainingContinuous -= studyChunk;
+        simCont.setMinutes(simCont.getMinutes() + studyChunk);
+        timePassedCont += studyChunk;
+
+        if (remainingContinuous > 0) {
+            if (timePassedCont + 10 >= maxDailyMins) {
+                simCont.setDate(simCont.getDate() + 1);
+                simCont.setHours(8, 0, 0, 0); 
+                timePassedCont = 0; daysCont++;
+            } else {
+                simCont.setMinutes(simCont.getMinutes() + 10);
+                timePassedCont += 10;
+            }
+        }
+      }
+
+      // 2. Skip Weekends Calculation
+      while (weekendDays.includes(simNoWk.getDay())) {
+         simNoWk.setDate(simNoWk.getDate() + 1);
+         simNoWk.setHours(8, 0, 0, 0);
+      }
+
+      while (remainingNoWeekends > 0) {
+        let studyChunk = Math.min(50, remainingNoWeekends);
+        if (timePassedNoWk + studyChunk > maxDailyMins) {
+          simNoWk.setDate(simNoWk.getDate() + 1);
+          simNoWk.setHours(8, 0, 0, 0); 
+          timePassedNoWk = 0; daysNoWk++;
+          while (weekendDays.includes(simNoWk.getDay())) {
+             simNoWk.setDate(simNoWk.getDate() + 1);
+          }
+          continue; 
+        }
+        remainingNoWeekends -= studyChunk;
+        simNoWk.setMinutes(simNoWk.getMinutes() + studyChunk);
+        timePassedNoWk += studyChunk;
+
+        if (remainingNoWeekends > 0) {
+            if (timePassedNoWk + 10 >= maxDailyMins) {
+                simNoWk.setDate(simNoWk.getDate() + 1);
+                simNoWk.setHours(8, 0, 0, 0); 
+                timePassedNoWk = 0; daysNoWk++;
+                while (weekendDays.includes(simNoWk.getDay())) {
+                   simNoWk.setDate(simNoWk.getDate() + 1);
+                }
+            } else {
+                simNoWk.setMinutes(simNoWk.getMinutes() + 10);
+                timePassedNoWk += 10;
+            }
+        }
+      }
+
+      let weekendDaysAdded = getCalendarDaysDiff(simCont, simNoWk);
+      return { endTime: simCont, days: daysCont, weekendExtraDays: weekendDaysAdded };
+    }
+
+    function getCalendarDaysDiff(startDate, endDate) {
+        const start = new Date(startDate); start.setHours(0,0,0,0);
+        const end = new Date(endDate); end.setHours(0,0,0,0);
+        return Math.round((end - start) / (1000 * 60 * 60 * 24));
+    }
+
+    function getNonStopSkipWeekend(startTime, watchMinutes) {
+        let sim = new Date(startTime.getTime());
+        while (weekendDays.includes(sim.getDay())) {
+            sim.setDate(sim.getDate() + 1);
+            sim.setHours(8, 0, 0, 0);
+        }
+        
+        let remaining = watchMinutes;
+        while(remaining > 0) {
+            let eod = new Date(sim);
+            eod.setHours(23, 59, 59, 999);
+            let minsToEOD = (eod - sim) / 60000;
+
+            if (remaining <= minsToEOD) {
+                sim.setMinutes(sim.getMinutes() + remaining);
+                remaining = 0;
+            } else {
+                remaining -= minsToEOD;
+                sim.setDate(sim.getDate() + 1);
+                sim.setHours(0, 0, 0, 0); 
+                while (weekendDays.includes(sim.getDay())) {
+                    sim.setDate(sim.getDate() + 1);
+                }
+            }
+        }
+        return sim;
+    }
+
+    function handleResultUI(result, mainElem, wkElem, colorClass, isMainScenario = true) {
+        const svgIcon = `<svg class="w-4 h-4 mr-1 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+
+        if (result.days === 1) {
+            mainElem.innerHTML = `Today at <br><span class="${colorClass} mt-1 inline-block">${formatTimeOnlyLocal(result.endTime)}</span>`;
+            if (!isMainScenario) mainElem.innerHTML = `Today, <span class="${colorClass}">${formatTimeOnlyLocal(result.endTime)}</span>`;
+            wkElem.classList.add('hidden');
+        } else {
+            if (isMainScenario) {
+                mainElem.innerHTML = `<span class="${colorClass}">${formatDateTimeLocal(result.endTime)}</span><br><span class="text-sm sm:text-base font-bold text-slate-500 dark:text-slate-400 mt-2 block opacity-80">(${result.days} continuous days)</span>`;
+            } else {
+                mainElem.innerHTML = `${formatShortDateTimeLocal(result.endTime)} <br><span class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-bold mt-1 inline-block opacity-80">(${result.days} continuous days)</span>`;
+            }
+
+            if (result.weekendExtraDays > 0) {
+                wkElem.classList.remove('hidden');
+                wkElem.innerHTML = `${svgIcon} If skip weekends: +${result.weekendExtraDays} days`;
+            } else {
+                wkElem.classList.add('hidden');
+            }
+        }
+    }
+
+    function calculateFinishingTimes(actualWatchMinutes) {
+      if (actualWatchMinutes === 0) {
+        const resetTxt = "N/A";
+        nonStopFinishDisplay.innerText = resetTxt; nonStopWeekendInfo.classList.add('hidden');
+        pomodoro8hrFinishDisplay.innerText = resetTxt; pomodoro8hrWeekend.classList.add('hidden');
+        pomodoro4hrFinishDisplay.innerText = resetTxt; pomodoro4hrWeekend.classList.add('hidden');
+        pomodoro5hrFinishDisplay.innerText = resetTxt; pomodoro5hrWeekend.classList.add('hidden');
+        pomodoro3hrFinishDisplay.innerText = resetTxt; pomodoro3hrWeekend.classList.add('hidden');
+        pomodoro2hrFinishDisplay.innerText = resetTxt; pomodoro2hrWeekend.classList.add('hidden');
+        pomodoro1hrFinishDisplay.innerText = resetTxt; pomodoro1hrWeekend.classList.add('hidden');
+        return;
+      }
+
+      const startTime = new Date(currentLocalTimeObj.getTime());
+      const svgIcon = `<svg class="w-4 h-4 mr-1 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+
+
+      // 1. Non-stop calculation
+      const nonStopEndTime = new Date(startTime.getTime() + actualWatchMinutes * 60000);
+      const nonStopDaysDiff = getCalendarDaysDiff(startTime, nonStopEndTime);
+      
+      if (nonStopDaysDiff === 0) {
+          nonStopFinishDisplay.innerHTML = `Today at <span class="text-slate-800 dark:text-white ml-2">${formatTimeOnlyLocal(nonStopEndTime)}</span>`;
+          nonStopWeekendInfo.classList.add('hidden');
+      } else {
+          nonStopFinishDisplay.innerHTML = `<span class="text-slate-800 dark:text-white block sm:inline">${formatDateTimeLocal(nonStopEndTime)}</span><br class="hidden sm:block"><span class="text-sm sm:text-base font-bold text-slate-500 dark:text-slate-400 mt-2 block sm:inline opacity-80">(${nonStopDaysDiff} days)</span>`;
+          
+          let endNoWk = getNonStopSkipWeekend(startTime, actualWatchMinutes);
+          let extra = getCalendarDaysDiff(nonStopEndTime, endNoWk);
+          if (extra > 0) {
+             nonStopWeekendInfo.classList.remove('hidden');
+             nonStopWeekendInfo.innerHTML = `${svgIcon} If skip weekends: +${extra} days`;
+          } else {
+             nonStopWeekendInfo.classList.add('hidden');
+          }
+      }
+
+      // Main Scenarios
+      handleResultUI(calculatePomodoro(actualWatchMinutes, startTime, 8), pomodoro8hrFinishDisplay, pomodoro8hrWeekend, 'text-indigo-900 dark:text-indigo-100', true);
+      handleResultUI(calculatePomodoro(actualWatchMinutes, startTime, 4), pomodoro4hrFinishDisplay, pomodoro4hrWeekend, 'text-amber-900 dark:text-amber-100', true);
+
+      // Sub Scenarios
+      handleResultUI(calculatePomodoro(actualWatchMinutes, startTime, 5), pomodoro5hrFinishDisplay, pomodoro5hrWeekend, 'text-slate-800 dark:text-white', false);
+      handleResultUI(calculatePomodoro(actualWatchMinutes, startTime, 3), pomodoro3hrFinishDisplay, pomodoro3hrWeekend, 'text-slate-800 dark:text-white', false);
+      handleResultUI(calculatePomodoro(actualWatchMinutes, startTime, 2), pomodoro2hrFinishDisplay, pomodoro2hrWeekend, 'text-slate-800 dark:text-white', false);
+      handleResultUI(calculatePomodoro(actualWatchMinutes, startTime, 1), pomodoro1hrFinishDisplay, pomodoro1hrWeekend, 'text-slate-800 dark:text-white', false);
+    }
+
+    // Attach Listeners
+    hoursInput.addEventListener('input', () => { calculate(); renderSpeedPresets(); });
+    minutesInput.addEventListener('input', () => { calculate(); renderSpeedPresets(); });
+    classesInput.addEventListener('input', () => { calculate(); renderSpeedPresets(); });
+
+    // FIXED: The slider calculates the math INSTANTLY as you slide it.
+    speedInput.addEventListener('input', () => { 
+        calculate(); 
+        renderSpeedPresets(); 
+    });
+    
+    // Only triggers the visual UI shimmer when you drop the slider (mouse-up) to keep performance fast
+    speedInput.addEventListener('change', () => { 
+        triggerCascadeAnimation(); 
+    });
+
+    // Initialize
+    initTheme();
+    updateClock(); 
+    renderSpeedPresets();
+
+  </script>
+</body>
+</html>
